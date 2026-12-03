@@ -12,7 +12,14 @@ class Indexer : public QObject
 	QHash<Hash64, QSet<Hash128>> mTableOfContents;
 	QHash<Hash128, PageMetadata *> mIndexByContentHash;
 	QHash<Hash128, PageMetadata *> mIndexByUrlHash;
+	quint64 mIndexedWordCount=0;
 	QString mDatabaseDirectory;
+	enum class RankingMethod
+	{
+		TfIdf,
+		Bm25
+	};
+	void sortPages(QVector<const PageMetadata *> &pages, const QStringList &words, RankingMethod method) const;
 	struct ScoredPage
 	{
 		double score;
@@ -34,11 +41,13 @@ public:
 	const PageMetadata *getPageMetadataByContentHash(const Hash128 &content_hash) const;
 	const PageMetadata *getPageMetadataByUrlHash(const Hash128 &url_hash) const;
 	QVector<const PageMetadata *> searchPagesByWords(QStringList words) const;
+	double calculateBm25Score(const PageMetadata *page, const QStringList &words) const;
 	double calculateTfIdfScore(const Hash128 &content_hash, const QStringList &words) const;
 	double calculateTfIdfScore(const PageMetadata *page, const QStringList &words) const;
 	double calculateTfIdfScore(const Hash128 &content_hash, const QString &word) const;
 	double calculateTfIdfScore(const PageMetadata *page, const QString &word) const;
 	void sortPagesByTfIdfScore(QVector<const PageMetadata *> &pages, const QStringList &words) const;
+	void sortPagesByBm25Score(QVector<const PageMetadata *> &pages, const QStringList &words) const;
 public slots:
 	void addPage(const PageMetadata &page_metadata);
 	void deletePage(PageMetadata *page_metadata);

@@ -34,7 +34,7 @@ apt install libopendht-dev
 + Crawling
 + Indexing
 + Local index database: saving, loading
-+ Basic search functionality: keyword search, TF-IDF
++ Basic search functionality: keyword search, TF-IDF, BM25
 + Multithreaded crawling
 + GUI
 + Configuration management

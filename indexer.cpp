@@ -1,3 +1,4 @@
+#include <cmath>
 #include <QDir>
 #include "main.hpp"
 #include "indexer.hpp"
@@ -41,6 +42,7 @@ void Indexer::clear()
 	mIndexByUrlHash.clear();
 	mTableOfContents.clear();
 	mDictionaryLookupTable.clear();
+	mIndexedWordCount=0;
 }
 
 void Indexer::setDatabaseDirectory(const QString &database_directory)
@@ -109,7 +111,7 @@ QVector<const PageMetadata *> Indexer::searchPagesByWords(QStringList words) con
 			smallestSetWord=word;
 		}
 	}
-	if(0==smallestSetKey)
+	if(smallestSetWord.isEmpty())
 	{
 		return searchResults;
 	}
@@ -134,6 +136,33 @@ QVector<const PageMetadata *> Indexer::searchPagesByWords(QStringList words) con
 		}
 	}
 	return searchResults;
+}
+
+double Indexer::calculateBm25Score(const PageMetadata *page, const QStringList &words) const
+{
+	if(page==nullptr || page->wordsTotal==0 || mIndexedWordCount==0 || words.isEmpty())
+	{
+		return 0.0;
+	}
+	constexpr double k1=1.2;
+	constexpr double b=0.75;
+	const double pagesTotal=mIndexByContentHash.size();
+	const double averageLength=mIndexedWordCount/pagesTotal;
+	const double lengthNorm=k1*(1.0-b+b*page->wordsTotal/averageLength);
+	double score=0.0;
+	for(const QString &word : words)
+	{
+		const Hash64 hash=xorshiftstar_hash_64(word.toUtf8());
+		const double frequency=page->tfAsHashes.value(hash, 0);
+		const QHash<Hash64, QSet<Hash128>>::const_iterator posting=mTableOfContents.constFind(hash);
+		if(frequency>0.0 && posting!=mTableOfContents.constEnd())
+		{
+			const double df=posting.value().size();
+			const double idf=std::log1p((pagesTotal-df+0.5)/(df+0.5));
+			score+=idf*frequency/(frequency+lengthNorm);
+		}
+	}
+	return score;
 }
 
 double Indexer::calculateTfIdfScore(const Hash128 &content_hash, const QStringList &words) const
@@ -195,6 +224,16 @@ double Indexer::calculateTfIdfScore(const PageMetadata *page, const QString &wor
 
 void Indexer::sortPagesByTfIdfScore(QVector<const PageMetadata *> &pages, const QStringList &words) const
 {
+	sortPages(pages, words, RankingMethod::TfIdf);
+}
+
+void Indexer::sortPagesByBm25Score(QVector<const PageMetadata *> &pages, const QStringList &words) const
+{
+	sortPages(pages, words, RankingMethod::Bm25);
+}
+
+void Indexer::sortPages(QVector<const PageMetadata *> &pages, const QStringList &words, RankingMethod method) const
+{
 	if(pages.isEmpty())
 	{
 		return;
@@ -208,7 +247,21 @@ void Indexer::sortPagesByTfIdfScore(QVector<const PageMetadata *> &pages, const 
 	scoredPages.reserve(numOfPages);
 	for(const PageMetadata *page : pages)
 	{
-		double score=calculateTfIdfScore(page, words);
+		double score;
+		switch (method)
+		{
+			default:
+			case RankingMethod::TfIdf:
+			{
+				score=calculateTfIdfScore(page, words);
+				break;
+			}
+			case RankingMethod::Bm25:
+			{
+				score=calculateBm25Score(page, words);
+				break;
+			}
+		}
 		scoredPages.append({score, page});
 	}
 	std::sort(scoredPages.begin(), scoredPages.end(), pageScoreComparator);
@@ -271,6 +324,7 @@ void Indexer::addPage(const PageMetadata &page_metadata)
 	}
 	mIndexByUrlHash.insert(newUrlHash, newPageMetaData);
 	mIndexByContentHash.insert(newPageMetaData->contentHash, newPageMetaData);
+	mIndexedWordCount+=newPageMetaData->wordsTotal;
 }
 
 void Indexer::deletePage(PageMetadata *page_metadata)
@@ -281,6 +335,7 @@ void Indexer::deletePage(PageMetadata *page_metadata)
 	}
 	Hash128 contentHash=page_metadata->contentHash;
 	Hash128 urlHash=xorshiftstar_hash_128(page_metadata->url);
+	mIndexedWordCount-=page_metadata->wordsTotal;
 	mIndexByContentHash.remove(contentHash);
 	mIndexByUrlHash.remove(urlHash);
 	QHash<Hash64, quint64>::const_iterator wordHashIt;
@@ -463,7 +518,8 @@ void Indexer::searchTest()
 	// query.append("hoodie");
 	// query.append("wedding");
 	// query.append("dress");
-	const QVector<const PageMetadata *> searchResults=this->searchPagesByWords(query);
+	QVector<const PageMetadata *> searchResults=this->searchPagesByWords(query);
+	sortPagesByBm25Score(searchResults, query);
 	QFile searchResultFile(QString("search_result.html"));
 	if(searchResultFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
 	{
