@@ -50,6 +50,7 @@ public:
 	void sortPagesByBm25Score(QVector<const PageMetadata *> &pages, const QStringList &words) const;
 public slots:
 	void addPage(const PageMetadata &page_metadata);
+	void deletePageByUrl(const QByteArray &url);
 	void deletePage(PageMetadata *page_metadata);
 	void addWord(const QString &word);
 	void save();

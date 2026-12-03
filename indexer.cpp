@@ -327,6 +327,12 @@ void Indexer::addPage(const PageMetadata &page_metadata)
 	mIndexedWordCount+=newPageMetaData->wordsTotal;
 }
 
+void Indexer::deletePageByUrl(const QByteArray &url)
+{
+	PageMetadata *page=mIndexByUrlHash.value(xorshiftstar_hash_128(url), nullptr);
+	deletePage(page);
+}
+
 void Indexer::deletePage(PageMetadata *page_metadata)
 {
 	if(nullptr==page_metadata)

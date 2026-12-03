@@ -115,6 +115,10 @@ void Crawler::onPageProcessingFinished()
 	{
 		emit needToAddPage(pageMetadata);
 	}
+	else
+	{
+		emit needToDeletePageByUrl(pageMetadata.url);
+	}
 	addURLsToQueue(pageLinksList);
 	scheduleNextPage();
 }

@@ -32,6 +32,7 @@ signals:
 	void started();
 	void finished();
 	void needToAddPage(PageMetadata page_metadata);
+	void needToDeletePageByUrl(const QByteArray &url);
 	void needToAddWord(QString word);
 };
 
