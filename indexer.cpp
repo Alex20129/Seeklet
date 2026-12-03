@@ -63,6 +63,10 @@ void Indexer::setDatabaseDirectory(const QString &database_directory)
 
 void Indexer::merge(const Indexer &other)
 {
+	if(this==&other)
+	{
+		return;
+	}
 	this->mDictionaryLookupTable.insert(other.mDictionaryLookupTable);
 	QHash<Hash128, PageMetadata *>::const_iterator cHashIt;
 	for(cHashIt=other.mIndexByContentHash.constBegin(); cHashIt != other.mIndexByContentHash.constEnd(); cHashIt++)
@@ -279,6 +283,22 @@ void Indexer::addPage(const PageMetadata &page_metadata)
 	{
 		return;
 	}
+	const Hash128 newUrlHash=xorshiftstar_hash_128(page_metadata.url);
+	PageMetadata *pageMDbyUrl=mIndexByUrlHash.value(newUrlHash, nullptr);
+	PageMetadata *pageMDbyContent=mIndexByContentHash.value(page_metadata.contentHash, nullptr);
+	if(pageMDbyUrl && pageMDbyUrl->timeStamp>page_metadata.timeStamp)
+	{
+		return;
+	}
+	if(pageMDbyContent && pageMDbyContent->timeStamp>page_metadata.timeStamp)
+	{
+		return;
+	}
+	if(pageMDbyContent && pageMDbyContent->url==page_metadata.url && pageMDbyContent->tfAsHashes==page_metadata.tfAsHashes)
+	{
+		pageMDbyContent->timeStamp=page_metadata.timeStamp;
+		return;
+	}
 	QHash<Hash64, quint64>::const_iterator pageTfIt;
 	for(pageTfIt=page_metadata.tfAsHashes.constBegin(); pageTfIt != page_metadata.tfAsHashes.constEnd(); pageTfIt++)
 	{
@@ -293,30 +313,12 @@ void Indexer::addPage(const PageMetadata &page_metadata)
 			return;
 		}
 	}
-	if(mIndexByContentHash.contains(page_metadata.contentHash))
-	{
-		PageMetadata *oldPageMetaData=mIndexByContentHash.value(page_metadata.contentHash);
-		if(oldPageMetaData->url==page_metadata.url)
-		{
-			if(page_metadata.timeStamp<oldPageMetaData->timeStamp)
-			{
-				return;
-			}
-			if(oldPageMetaData->tfAsHashes==page_metadata.tfAsHashes)
-			{
-				oldPageMetaData->timeStamp=page_metadata.timeStamp;
-				return;
-			}
-		}
-		deletePage(oldPageMetaData);
-	}
 	PageMetadata *newPageMetaData=new PageMetadata(page_metadata);
-	Hash128 newUrlHash=xorshiftstar_hash_128(newPageMetaData->url);
-	if(mIndexByUrlHash.contains(newUrlHash))
+	if(pageMDbyUrl!=pageMDbyContent)
 	{
-		PageMetadata *oldPageMetaData=mIndexByUrlHash.value(newUrlHash);
-		deletePage(oldPageMetaData);
+		deletePage(pageMDbyUrl);
 	}
+	deletePage(pageMDbyContent);
 	for(pageTfIt=newPageMetaData->tfAsHashes.constBegin(); pageTfIt != newPageMetaData->tfAsHashes.constEnd(); pageTfIt++)
 	{
 		Hash64 wordHash=pageTfIt.key();
