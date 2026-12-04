@@ -67,14 +67,14 @@ void Indexer::merge(const Indexer &other)
 	{
 		return;
 	}
-	this->mDictionaryLookupTable.insert(other.mDictionaryLookupTable);
+
 	QHash<Hash128, PageMetadata *>::const_iterator cHashIt;
 	for(cHashIt=other.mIndexByContentHash.constBegin(); cHashIt != other.mIndexByContentHash.constEnd(); cHashIt++)
 	{
 		const PageMetadata *pageMetaDataPtr=cHashIt.value();
 		if(nullptr!=pageMetaDataPtr)
 		{
-			addPage(*pageMetaDataPtr);
+			addPage(*pageMetaDataPtr, other.mDictionaryLookupTable);
 		}
 	}
 }
@@ -144,16 +144,20 @@ QVector<const PageMetadata *> Indexer::searchPagesByWords(QStringList words) con
 
 double Indexer::calculateBm25Score(const PageMetadata *page, const QStringList &words) const
 {
+	double score=0.0;
 	if(page==nullptr || page->wordsTotal==0 || mIndexedWordCount==0 || words.isEmpty())
 	{
-		return 0.0;
+		return score;
 	}
 	constexpr double k1=1.2;
 	constexpr double b=0.75;
 	const double pagesTotal=mIndexByContentHash.size();
+	if(pagesTotal<1.0)
+	{
+		return score;
+	}
 	const double averageLength=mIndexedWordCount/pagesTotal;
 	const double lengthNorm=k1*(1.0-b+b*page->wordsTotal/averageLength);
-	double score=0.0;
 	for(const QString &word : words)
 	{
 		const Hash64 hash=xorshiftstar_hash_64(word.toUtf8());
@@ -277,7 +281,7 @@ void Indexer::sortPages(QVector<const PageMetadata *> &pages, const QStringList 
 	}
 }
 
-void Indexer::addPage(const PageMetadata &page_metadata)
+void Indexer::addPage(const PageMetadata &page_metadata, const QHash<Hash64, QString> &dictionary)
 {
 	if(!page_metadata.isValid())
 	{
@@ -304,7 +308,7 @@ void Indexer::addPage(const PageMetadata &page_metadata)
 	{
 		Hash64 wordHash=pageTfIt.key();
 		quint64 wordTf=pageTfIt.value();
-		if(mDictionaryLookupTable.contains(wordHash) && wordTf>0)
+		if(dictionary.contains(wordHash) && !dictionary.value(wordHash).isEmpty() && wordTf>0)
 		{
 			continue;
 		}
@@ -322,6 +326,7 @@ void Indexer::addPage(const PageMetadata &page_metadata)
 	for(pageTfIt=newPageMetaData->tfAsHashes.constBegin(); pageTfIt != newPageMetaData->tfAsHashes.constEnd(); pageTfIt++)
 	{
 		Hash64 wordHash=pageTfIt.key();
+		mDictionaryLookupTable.insert(wordHash, dictionary.value(wordHash));
 		mTableOfContents[wordHash].insert(newPageMetaData->contentHash);
 	}
 	mIndexByUrlHash.insert(newUrlHash, newPageMetaData);
@@ -357,20 +362,13 @@ void Indexer::deletePage(PageMetadata *page_metadata)
 			if(tocIt.value().isEmpty())
 			{
 				mTableOfContents.erase(tocIt);
+				mDictionaryLookupTable.remove(wordHash);
 			}
 		}
 	}
 	delete page_metadata;
 }
 
-void Indexer::addWord(const QString &word)
-{
-	if(!word.isEmpty())
-	{
-		Hash64 wordHash=xorshiftstar_hash_64(word.toUtf8());
-		mDictionaryLookupTable.insert(wordHash, word);
-	}
-}
 
 void Indexer::save()
 {
@@ -443,6 +441,7 @@ void Indexer::load()
 
 	this->clear();
 
+	QHash<Hash64, QString> storedDictionary;
 	QFile dltFile(dltFilePath);
 	if(dltFile.open(QIODevice::ReadOnly))
 	{
@@ -455,10 +454,19 @@ void Indexer::load()
 			dltFileStream >> dltSize;
 			if(dltSize>0)
 			{
-				mDictionaryLookupTable.reserve(dltSize);
-				mTableOfContents.reserve(dltSize);
-				dltFileStream >> mDictionaryLookupTable;
-				qInfo() << "Dictionary lookup table has been loaded successfully:" << mDictionaryLookupTable.size() << "new records.";
+				dltFileStream >> storedDictionary;
+				if(storedDictionary.size()==dltSize)
+				{
+					mTableOfContents.reserve(dltSize);
+					mDictionaryLookupTable.reserve(dltSize);
+					qInfo() << "Read dictionary entries:" << dltSize;
+				}
+				else
+				{
+					qWarning() << "Warning:" << dltSize << "dictionary entries was expected, but" <<
+						storedDictionary.size() << "has been loaded.";
+					qWarning()<< "Dictionary file possibly corrupted:" << dltFilePath;
+				}
 			}
 		}
 		else
@@ -488,7 +496,7 @@ void Indexer::load()
 			{
 				PageMetadata newPageMetadata;
 				newPageMetadata.readFromStream(mdFileStream);
-				addPage(newPageMetadata);
+				addPage(newPageMetadata, storedDictionary);
 			}
 			if(mIndexByContentHash.size()==numOfPages)
 			{
@@ -496,7 +504,7 @@ void Indexer::load()
 			}
 			else
 			{
-				qWarning() << "Warning:" << numOfPages << "metadata records was expected, but only" <<
+				qWarning() << "Warning:" << numOfPages << "metadata records was expected, but" <<
 					mIndexByContentHash.size() << "has been loaded.";
 				qWarning()<< "Metadata file possibly corrupted:" << mdFilePath;
 			}

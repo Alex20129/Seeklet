@@ -97,6 +97,8 @@ void Crawler::onPageProcessingFinished()
 	qDebug() << pageMetadata.title << "\n" << pageMetadata.url;
 
 	QMap<QString, quint64> pageWords=ExtractAndCountWords(pageContentText);
+	QHash<Hash64, QString> dictionary;
+	dictionary.reserve(pageWords.size());
 	QMap<QString, quint64>::ConstIterator pageWordsIt;
 	for(pageWordsIt=pageWords.constBegin(); pageWordsIt!=pageWords.constEnd(); pageWordsIt++)
 	{
@@ -107,13 +109,13 @@ void Crawler::onPageProcessingFinished()
 			Hash64 wordHash=xorshiftstar_hash_64(pageWord.toUtf8());
 			pageMetadata.tfAsHashes.insert(wordHash, wordTf);
 			pageMetadata.wordsTotal+=wordTf;
-			emit needToAddWord(pageWord);
+			dictionary.insert(wordHash, pageWord);
 		}
 	}
 
 	if(pageMetadata.wordsTotal>0)
 	{
-		emit needToAddPage(pageMetadata);
+		emit needToAddPage(pageMetadata, dictionary);
 	}
 	else
 	{

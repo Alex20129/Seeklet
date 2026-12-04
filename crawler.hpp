@@ -31,9 +31,9 @@ public slots:
 signals:
 	void started();
 	void finished();
-	void needToAddPage(PageMetadata page_metadata);
+	void needToAddPage(const PageMetadata &page_metadata, const QHash<Hash64, QString> &dictionary);
 	void needToDeletePageByUrl(const QByteArray &url);
-	void needToAddWord(QString word);
+
 };
 
 #endif // CRAWLER_HPP

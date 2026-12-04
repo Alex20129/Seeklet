@@ -28,7 +28,7 @@ class Indexer : public QObject
 	static bool pageScoreComparator(const ScoredPage &a, const ScoredPage &b)
 	{
 		return(a.score > b.score);
-	};
+	}
 #ifndef NDEBUG
 	void printPageMetadata(const PageMetadata &page_md);
 #endif
@@ -49,10 +49,10 @@ public:
 	void sortPagesByTfIdfScore(QVector<const PageMetadata *> &pages, const QStringList &words) const;
 	void sortPagesByBm25Score(QVector<const PageMetadata *> &pages, const QStringList &words) const;
 public slots:
-	void addPage(const PageMetadata &page_metadata);
+	void addPage(const PageMetadata &page_metadata, const QHash<Hash64, QString> &dictionary);
 	void deletePageByUrl(const QByteArray &url);
 	void deletePage(PageMetadata *page_metadata);
-	void addWord(const QString &word);
+
 	void save();
 	void load();
 	void searchTest();
