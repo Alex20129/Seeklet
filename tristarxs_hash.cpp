@@ -15,7 +15,7 @@
 #include "tristarxs_hash.hpp"
 
 static constexpr uint64_t TRISTARXS64_K1=0x7AD30A72C594E311;
-static constexpr uint64_t TRISTARXS64_K2=0x5AD30A72C594E307;
+static constexpr uint64_t TRISTARXS64_K2=0x5AD30A72C594E327;
 static constexpr uint64_t TRISTARXS64_K3=0x3AD30A72C594E31B;
 
 static constexpr uint64_t INITIAL_OFFSET_A=0x7A643C25D6EDAB31;
