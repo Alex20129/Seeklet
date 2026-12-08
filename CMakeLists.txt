@@ -36,5 +36,5 @@ ADD_EXECUTABLE(${CMAKE_PROJECT_NAME}
 	chromium_cookie.cpp
 	web_page_processor.hpp
 	web_page_processor.cpp
-	xorshift_hash.hpp
-	xorshift_hash.cpp)
+	tristarxs_hash.hpp
+	tristarxs_hash.cpp)

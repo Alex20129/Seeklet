@@ -6,7 +6,7 @@
 #include <QDebug>
 #include "main.hpp"
 #include "crawler.hpp"
-#include "xorshift_hash.hpp"
+#include "tristarxs_hash.hpp"
 
 QMap<QString, quint64> ExtractAndCountWords(const QString &text)
 {
@@ -74,7 +74,7 @@ void Crawler::loadNextPage()
 	QUrl nextURL=mURLListActive->takeAt(mRNG.bounded(0, mURLListActive->count()));
 	qDebug() << nextURL.toString();
 	qDebug() << mURLListActive->count()+mURLListQueued->count() << "URLs pending on the list";
-	Hash128 nextURLHash=xorshiftstar_hash_128(nextURL.toEncoded());
+	Hash128 nextURLHash=tristarxs_hash_128(nextURL.toEncoded());
 	mQueuedURLsHashes.remove(nextURLHash);
 	mVisitedURLsHashes.insert(nextURLHash);
 	mWebPageProcessor->loadPage(nextURL);
@@ -92,7 +92,7 @@ void Crawler::onPageProcessingFinished()
 	pageMetadata.timeStamp=QDateTime::currentDateTime();
 	pageMetadata.title=mWebPageProcessor->getPageTitle();
 	pageMetadata.url=mWebPageProcessor->getPageURLEncoded(QUrl::RemoveFragment);
-	pageMetadata.contentHash=xorshiftstar_hash_128(pageContentHtml.toUtf8());
+	pageMetadata.contentHash=tristarxs_hash_128(pageContentHtml.toUtf8());
 
 	qDebug() << pageMetadata.title << "\n" << pageMetadata.url;
 
@@ -106,7 +106,7 @@ void Crawler::onPageProcessingFinished()
 		quint64 wordTf=pageWordsIt.value();
 		if(wordTf>0 && !pageWord.isEmpty())
 		{
-			Hash64 wordHash=xorshiftstar_hash_64(pageWord.toUtf8());
+			Hash64 wordHash=tristarxs_hash_64(pageWord.toUtf8());
 			pageMetadata.tfAsHashes.insert(wordHash, wordTf);
 			pageMetadata.wordsTotal+=wordTf;
 			dictionary.insert(wordHash, pageWord);
@@ -150,7 +150,7 @@ void Crawler::addURLToQueue(const QUrl &url)
 {
 	qDebug("Crawler::addURLToQueue");
 	QUrl urlAdjusted=url.adjusted(QUrl::RemoveFragment);
-	Hash128 urlHash=xorshiftstar_hash_128(urlAdjusted.toEncoded());
+	Hash128 urlHash=tristarxs_hash_128(urlAdjusted.toEncoded());
 	qDebug() << urlAdjusted.toEncoded();
 	if(mVisitedURLsHashes.contains(urlHash))
 	{
@@ -186,7 +186,7 @@ void Crawler::markURLAsVisited(const QUrl &url)
 {
 	qDebug("Crawler::markURLAsVisited");
 	QUrl urlAdjusted=url.adjusted(QUrl::RemoveFragment);
-	Hash128 urlHash=xorshiftstar_hash_128(urlAdjusted.toEncoded());
+	Hash128 urlHash=tristarxs_hash_128(urlAdjusted.toEncoded());
 	qDebug() << urlAdjusted.toEncoded();
 	mVisitedURLsHashes.insert(urlHash);
 }

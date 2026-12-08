@@ -1,5 +1,5 @@
 /*
- * xorshift_hash.hpp
+ * tristarxs_hash.hpp
  *
  * Copyright 2025 Alexander Kart
  *
@@ -12,19 +12,21 @@
  * This program is distributed without any warranty.
  */
 
-#ifndef XORSHIFT_HASH_HPP
-#define XORSHIFT_HASH_HPP
+#ifndef TRISTARXS_HASH_HPP
+#define TRISTARXS_HASH_HPP
 
 #include <stdint.h>
 #include <QByteArray>
+#include <QFile>
 
 typedef QPair<quint64, quint64> Hash128;
 typedef quint64 Hash64;
 
-uint64_t xorshiftstar_hash_64(const uint8_t *data, uint64_t len);
-std::pair<uint64_t, uint64_t> xorshiftstar_hash_128(const uint8_t *data, uint64_t len);
+uint64_t tristarxs_hash_64(const uint8_t *data, uint64_t len);
+std::pair<uint64_t, uint64_t> tristarxs_hash_128(const uint8_t *data, uint64_t len);
 
-Hash64 xorshiftstar_hash_64(const QByteArray &data);
-Hash128 xorshiftstar_hash_128(const QByteArray &data);
+Hash64 tristarxs_hash_64(const QByteArray &data);
+Hash128 tristarxs_hash_128(const QByteArray &data);
+Hash128 tristarxs_hash_128(QFile &file);
 
-#endif // XORSHIFT_HASH_HPP
+#endif // TRISTARXS_HASH_HPP

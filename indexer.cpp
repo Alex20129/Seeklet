@@ -103,7 +103,7 @@ QVector<const PageMetadata *> Indexer::searchPagesByWords(QStringList words) con
 	qsizetype smallestSetSize=INT64_MAX;
 	for(const QString &word : words)
 	{
-		Hash64 wordHash=xorshiftstar_hash_64(word.toUtf8());
+		Hash64 wordHash=tristarxs_hash_64(word.toUtf8());
 		if(!mTableOfContents.contains(wordHash))
 		{
 			return searchResults;
@@ -123,7 +123,7 @@ QVector<const PageMetadata *> Indexer::searchPagesByWords(QStringList words) con
 	QSet<Hash128> pageSubsetIntersection=mTableOfContents[smallestSetKey];
 	for(const QString &word : words)
 	{
-		Hash64 wordHash=xorshiftstar_hash_64(word.toUtf8());
+		Hash64 wordHash=tristarxs_hash_64(word.toUtf8());
 		const QSet<Hash128> &pageSubset=mTableOfContents[wordHash];
 		pageSubsetIntersection.intersect(pageSubset);
 		if(pageSubsetIntersection.isEmpty())
@@ -160,7 +160,7 @@ double Indexer::calculateBm25Score(const PageMetadata *page, const QStringList &
 	const double lengthNorm=k1*(1.0-b+b*page->wordsTotal/averageLength);
 	for(const QString &word : words)
 	{
-		const Hash64 hash=xorshiftstar_hash_64(word.toUtf8());
+		const Hash64 hash=tristarxs_hash_64(word.toUtf8());
 		const double frequency=page->tfAsHashes.value(hash, 0);
 		const QHash<Hash64, QSet<Hash128>>::const_iterator posting=mTableOfContents.constFind(hash);
 		if(frequency>0.0 && posting!=mTableOfContents.constEnd())
@@ -208,7 +208,7 @@ double Indexer::calculateTfIdfScore(const PageMetadata *page, const QString &wor
 		return 0.0;
 	}
 	double pageWordsTotal=page->wordsTotal;
-	Hash64 wordHash=xorshiftstar_hash_64(word.toUtf8());
+	Hash64 wordHash=tristarxs_hash_64(word.toUtf8());
 	if(page->tfAsHashes.value(wordHash, 0)==0)
 	{
 		return 0.0;
@@ -287,7 +287,7 @@ void Indexer::addPage(const PageMetadata &page_metadata, const QHash<Hash64, QSt
 	{
 		return;
 	}
-	const Hash128 newUrlHash=xorshiftstar_hash_128(page_metadata.url);
+	const Hash128 newUrlHash=tristarxs_hash_128(page_metadata.url);
 	PageMetadata *pageMDbyUrl=mIndexByUrlHash.value(newUrlHash, nullptr);
 	PageMetadata *pageMDbyContent=mIndexByContentHash.value(page_metadata.contentHash, nullptr);
 	if(pageMDbyUrl && pageMDbyUrl->timeStamp>page_metadata.timeStamp)
@@ -336,7 +336,7 @@ void Indexer::addPage(const PageMetadata &page_metadata, const QHash<Hash64, QSt
 
 void Indexer::deletePageByUrl(const QByteArray &url)
 {
-	PageMetadata *page=mIndexByUrlHash.value(xorshiftstar_hash_128(url), nullptr);
+	PageMetadata *page=mIndexByUrlHash.value(tristarxs_hash_128(url), nullptr);
 	deletePage(page);
 }
 
@@ -347,7 +347,7 @@ void Indexer::deletePage(PageMetadata *page_metadata)
 		return;
 	}
 	Hash128 contentHash=page_metadata->contentHash;
-	Hash128 urlHash=xorshiftstar_hash_128(page_metadata->url);
+	Hash128 urlHash=tristarxs_hash_128(page_metadata->url);
 	mIndexedWordCount-=page_metadata->wordsTotal;
 	mIndexByContentHash.remove(contentHash);
 	mIndexByUrlHash.remove(urlHash);

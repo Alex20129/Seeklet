@@ -5,7 +5,7 @@
 #include <QHash>
 #include <QDateTime>
 #include <QDataStream>
-#include "xorshift_hash.hpp"
+#include "tristarxs_hash.hpp"
 
 struct PageMetadata
 {
